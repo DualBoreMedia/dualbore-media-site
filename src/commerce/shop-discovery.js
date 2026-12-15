@@ -34,7 +34,7 @@ export function filterShopProducts(products,{query='',category='all',audience='a
     // Explicit garment-type terms must not substring-match a different garment.
     // For example "tshirt" is a substring of "sweatshirt".
     const exactTypes={'tshirt':'tees','t-shirt':'tees','sweatshirt':'crewnecks','sweatshirts':'crewnecks'};
-    return terms.every(term=>Object.hasOwn(exactTypes,term)
+    return terms.every(term=>Object.prototype.hasOwnProperty.call(exactTypes,term)
       ?product.category===exactTypes[term]:index.includes(term));
   });
   if(sort==='price-low'||sort==='price-high'){

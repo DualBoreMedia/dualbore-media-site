@@ -32,3 +32,13 @@ test('search recognizes ordinary apparel synonyms without inventing products',()
  assert.deepEqual(filterShopProducts(merch,{query:'sweatshirt'}).map(p=>p.id),['e90-crewneck','sv1000s-silhouette']);
  assert.equal(filterShopProducts(merch,{query:'sticker'}).length,0);
 });
+
+test('apparel search works without Object.hasOwn and excludes inherited lookup keys',()=>{
+ const descriptor=Object.getOwnPropertyDescriptor(Object,'hasOwn');
+ let actual;
+ try{
+  Object.defineProperty(Object,'hasOwn',{configurable:true,writable:true,value:undefined});
+  actual=['tshirt','sweatshirt','constructor'].map(query=>filterShopProducts(merch,{query}).map(p=>p.id));
+ }finally{if(descriptor)Object.defineProperty(Object,'hasOwn',descriptor);else delete Object.hasOwn;}
+ assert.deepEqual(actual,[['e92-tee'],['e90-crewneck','sv1000s-silhouette'],[]]);
+});
