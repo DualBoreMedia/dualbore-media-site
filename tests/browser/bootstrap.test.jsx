@@ -3,6 +3,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import {page} from 'vitest/browser';
+import {readPage} from '../../src/commerce/Pages.jsx';
 import {ErrorBoundary} from '../../src/observability/ErrorBoundary.jsx';
 import {configureBrowserMonitoring} from '../../src/observability/client.js';
 
@@ -87,4 +88,17 @@ test.each([
  expect(captured).toEqual([original]);
  expect(localStorage.getItem('dbm-store-cart-v1')).toBe('preserved-cart-fixture');
  expect(page.getByRole('alert').element().textContent).not.toContain('Reference:');
+});
+
+// The homepage route is evaluated during the initial React render. Older browsers
+// without Object.hasOwn must not crash or accept inherited policy names.
+test('public route detection works without Object.hasOwn',()=>{
+ const descriptor=Object.getOwnPropertyDescriptor(Object,'hasOwn');
+ const routes=['/','/privacy','/garage','/constructor','/toString','/order/pending','/unknown'];
+ let actual;
+ try{
+  Object.defineProperty(Object,'hasOwn',{configurable:true,writable:true,value:undefined});
+  actual=routes.map(path=>{history.replaceState(null,'',path);return readPage();});
+ }finally{if(descriptor)Object.defineProperty(Object,'hasOwn',descriptor);else delete Object.hasOwn;history.replaceState(null,'','/');}
+ expect(actual).toEqual([null,'privacy',null,'not-found','not-found','order/pending','not-found']);
 });
