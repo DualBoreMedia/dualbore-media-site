@@ -1,0 +1,38 @@
+name: Dependency lock repair (temporary)
+on:
+  push:
+    branches: [codex/dependency-lock-repair]
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Resolve only advisory-targeted packages
+        run: |
+          cp package-lock.json /tmp/before-lock.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          p.overrides={'glob@13.0.6':'14.0.6','minimatch':'11.0.8','cross-spawn':'7.1.1','ws':'8.23.0'};
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          JS
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const a=JSON.parse(fs.readFileSync('/tmp/before-lock.json','utf8')), b=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const set={},remove=[];
+          for(const [k,v] of Object.entries(b.packages))if(JSON.stringify(a.packages[k])!==JSON.stringify(v))set[k]=v;
+          for(const k of Object.keys(a.packages))if(!(k in b.packages))remove.push(k);
+          console.log('LOCK_DELTA_BEGIN'+JSON.stringify({set,remove})+'LOCK_DELTA_END');
+          JS
+          npm audit --audit-level=high
+      - name: Verify clean install
+        run: npm ci --ignore-scripts --no-audit --no-fund
