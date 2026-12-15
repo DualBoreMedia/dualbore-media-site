@@ -21,7 +21,7 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const p=JSON.parse(fs.readFileSync('package.json','utf8'));
-          p.overrides={'glob@13.0.6':'14.0.6','minimatch':'11.0.8','cross-spawn':'7.1.1','ws':'8.23.0'};
+          p.overrides={'glob@13.0.6':'14.0.6','minimatch':'11.0.10','cross-spawn':'7.1.1','ws':'8.23.0'};
           fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           JS
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -33,6 +33,6 @@ jobs:
           for(const k of Object.keys(a.packages))if(!(k in b.packages))remove.push(k);
           console.log('LOCK_DELTA_BEGIN'+JSON.stringify({set,remove})+'LOCK_DELTA_END');
           JS
-          npm audit --audit-level=high
+          npm audit --audit-level=low
       - name: Verify clean install
         run: npm ci --ignore-scripts --no-audit --no-fund
